@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en" data-high-contrast="false" data-large-text="false">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="SHADOW FIGHTER AI — A cyberpunk browser-based fighting game controlled entirely by your body movements via webcam, MediaPipe Pose, and TensorFlow.js." />
+  <meta name="theme-color" content="#05070d" />
+  <title>SHADOW FIGHTER AI — No Controller. No Keyboard. Become The Controller.</title>
+
+  <!-- Preconnect to CDN for faster lazy-loading of MediaPipe, TensorFlow.js, and Chart.js -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+
+  <!-- Inline SVG Data URI Favicon (zero external asset failures) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2305070d'/%3E%3Cpath d='M18 46L26 18L36 34L46 18L50 46' stroke='%2300f0ff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='14' r='4' fill='%23b429ff'/%3E%3C/svg%3E" />
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/screens.css" />
+  <link rel="stylesheet" href="css/arena.css" />
+</head>
+<body>
+  <!-- Semi-Realistic Tactical Fighter Portrait Sprite Sheet -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+    <defs>
+      <!-- 1. Neo Ronin — Elite Futuristic Swordsman -->
+      <symbol id="portrait-ronin" viewBox="0 0 120 132">
+        <defs>
+          <linearGradient id="bg-ronin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#131c2b"/><stop offset="100%" stop-color="#070a10"/></linearGradient>
+          <linearGradient id="armor-ronin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+        </defs>
+        <rect width="120" height="132" fill="url(#bg-ronin)"/>
+        <path d="M12 132 L26 94 L46 86 L74 86 L94 94 L108 132 Z" fill="url(#armor-ronin)" stroke="#475569" stroke-width="1.5"/>
+        <path d="M24 96 L46 108 L46 132 M96 96 L74 108 L74 132" stroke="#38bdf8" stroke-width="1.5" fill="none" opacity="0.8"/>
+        <path d="M46 88 L60 100 L74 88 L70 74 L50 74 Z" fill="#0f172a"/>
+        <!-- Sculpted jaw & tactical half-mask -->
+        <path d="M40 44 C40 24 80 24 80 44 L78 66 L68 78 L52 78 L42 66 Z" fill="#273244" stroke="#64748b" stroke-width="1.2"/>
+        <path d="M41 52 L79 52 L75 68 L60 76 L45 68 Z" fill="#0d131d" stroke="#38bdf8" stroke-width="1"/>
+        <!-- Visor brow & optic slit -->
+        <path d="M38 40 L60 33 L82 40 L79 49 L41 49 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+        <polygon points="45,44 57,46 55,48 45,47" fill="#38bdf8"/>
+        <polygon points="75,44 63,46 65,48 75,47" fill="#38bdf8"/>
+        <!-- Headband / crest ridge -->
+        <path d="M56 20 L64 20 L62 35 L58 35 Z" fill="#38bdf8"/>
+      </symbol>
+
+      <!-- 2. Phantom Mercenary — Tactical Combat Specialist -->
+      <symbol id="portrait-mercenary" viewBox="0 0 120 132">
+        <defs>
+          <linearGradient id="bg-merc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#221916"/><stop offset="100%" stop-color="#090a0d"/></linearGradient>
+          <linearGradient id="kevlar-merc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#18181b"/></linearGradient>
+        </defs>
+        <rect width="120" height="132" fill="url(#bg-merc)"/>
+        <path d="M10 132 L22 92 L44 82 L76 82 L98 92 L110 132 Z" fill="url(#kevlar-merc)" stroke="#52525b" stroke-width="1.5"/>
+        <path d="M34 90 L44 132 M86 90 L76 132" stroke="#71717a" stroke-width="2"/>
+        <rect x="46" y="100" width="28" height="22" fill="#27272a" stroke="#52525b" stroke-width="1"/>
+        <!-- Ballistic helmet & respirator mask -->
+        <path d="M36 42 C36 20 84 20 84 42 L82 64 L68 78 L52 78 L38 64 Z" fill="#27272a" stroke="#71717a" stroke-width="1.3"/>
+        <path d="M36 44 L84 44 L80 30 C72 20 48 20 40 30 Z" fill="#3f3f46"/>
+        <!-- Tactical NVG monocle + scar -->
+        <circle cx="51" cy="48" r="5.5" fill="#09090b" stroke="#f59e0b" stroke-width="1.5"/>
+        <circle cx="51" cy="48" r="2.2" fill="#f59e0b"/>
+        <polygon points="65,46 77,45 76,49 65,49" fill="#cbd5e1"/>
+        <path d="M43 56 L77 56 L72 74 L60 79 L48 74 Z" fill="#141418" stroke="#52525b" stroke-width="1"/>
+        <circle cx="53" cy="66" r="3" fill="#27272a" stroke="#71717a" stroke-width="1"/>
+        <circle cx="67" cy="66" r="3" fill="#27272a" stroke="#71717a" stroke-width="1"/>
+      </symbol>
+
+      <!-- 3. Shadow Elite — Martial Arts Master -->
+      <symbol id="portrait-shadow" viewBox="0 0 120 132">
+        <defs>
+          <linearGradient id="bg-shad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#191628"/><stop offset="100%" stop-color="#07080d"/></linearGradient>
+        </defs>
+        <rect width="120" height="132" fill="url(#bg-shad)"/>
+        <path d="M14 132 L28 92 L48 84 L72 84 L92 92 L106 132 Z" fill="#181924" stroke="#4c1d95" stroke-width="1.4"/>
+        <path d="M36 92 L60 116 L84 92" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <!-- Sculpted cowl & carbon mask -->
+        <path d="M38 42 C38 20 82 20 82 42 L78 70 L60 82 L42 70 Z" fill="#1e202b" stroke="#64748b" stroke-width="1.2"/>
+        <!-- Exposed intense eyes/brow -->
+        <polygon points="44,44 57,47 55,50 44,48" fill="#e2e8f0"/>
+        <polygon points="76,44 63,47 65,50 76,48" fill="#e2e8f0"/>
+        <path d="M40 53 L80 53 L74 72 L60 80 L46 72 Z" fill="#0b0c12" stroke="#475569" stroke-width="1"/>
+        <line x1="48" y1="60" x2="72" y2="60" stroke="#38bdf8" stroke-width="1.2" opacity="0.7"/>
+      </symbol>
+
+      <!-- 4. Omega Titan — Heavy Combat Fighter -->
+      <symbol id="portrait-titan" viewBox="0 0 120 132">
+        <defs>
+          <linearGradient id="bg-titan" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2a0f16"/><stop offset="100%" stop-color="#07070a"/></linearGradient>
+          <linearGradient id="plate-titan" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#454a54"/><stop offset="100%" stop-color="#17191f"/></linearGradient>
+        </defs>
+        <rect width="120" height="132" fill="url(#bg-titan)"/>
+        <!-- Heavy exo-pauldrons -->
+        <path d="M4 132 L14 82 L42 78 L78 78 L106 82 L116 132 Z" fill="url(#plate-titan)" stroke="#7f1d1d" stroke-width="1.6"/>
+        <path d="M18 86 L34 114 L86 114 L102 86" fill="none" stroke="#ff3b4e" stroke-width="1.8"/>
+        <circle cx="60" cy="108" r="6" fill="#ff3b4e"/>
+        <!-- Heavy armored juggernaut helm -->
+        <path d="M35 44 C35 18 85 18 85 44 L82 72 L68 82 L52 82 L38 72 Z" fill="#272a33" stroke="#9ca3af" stroke-width="1.4"/>
+        <path d="M42 46 L78 46 L74 52 L46 52 Z" fill="#090a0d"/>
+        <rect x="46" y="47.5" width="28" height="3" fill="#ff3b4e"/>
+        <path d="M44 58 L76 58 L70 76 L50 76 Z" fill="#181a20" stroke="#52525b" stroke-width="1.2"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Ambient Industrial Arena Backdrop -->
+  <div class="cyber-backdrop" aria-hidden="true">
+    <div class="cyber-grid"></div>
+    <div class="cyber-glow cyber-glow-cyan"></div>
+    <div class="cyber-glow cyber-glow-purple"></div>
+  </div>
+
+  <!-- Live Screen Reader Status Announcer -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Global Notification Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Local file:// Protocol Warning Banner (shown only if opened directly via file://) -->
+  <div id="file-protocol-banner" class="file-protocol-banner" hidden>
+    <strong>LOCAL FILE MODE DETECTED (<code>file://</code>):</strong>
+    Browsers block ES Modules &amp; Webcam access when opening HTML files directly from a folder.
+    Run this app via <strong>GitHub Pages (HTTPS)</strong>, <strong>VS Code Live Server</strong>, or <code>http://localhost</code>.
+  </div>
+
+  <!-- =========================================================
+       MAIN APPLICATION SHELL
+       ========================================================= -->
+  <main id="app-shell" class="app-shell">
+
+    <!-- 1. MAIN MENU SCREEN -->
+    <section id="screen-menu" class="screen screen-active" aria-labelledby="game-title">
+      <div class="menu-layout">
+        <header class="hero-header">
+          <div class="hero-brand">
+            <div class="badge-pill">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              REAL-TIME BODY TRACKING // ZERO CONTROLLER
+            </div>
+            <h1 id="game-title" class="neon-title">
+              SHADOW <span class="accent-red">FIGHTER</span> AI
+            </h1>
+            <p class="tagline">"No Controller. No Keyboard. Become The Controller."</p>
+          </div>
+          <div class="hero-meta-bar">
+            <span class="status-pill">ARENA: UNDERGROUND OCTAGON</span>
+          </div>
+        </header>
+
+        <div class="menu-grid">
+          <!-- Left Column: Fighter Roster & Match Launch -->
+          <div class="glass-panel menu-primary-panel">
+            <h2 class="panel-heading">SELECT COMBATANT &amp; DIFFICULTY</h2>
+
+            <div id="difficulty-selector" class="difficulty-grid" role="radiogroup" aria-label="AI Fighter & Difficulty">
+              <button type="button" class="diff-card" data-difficulty="easy" role="radio" aria-checked="false">
+                <span class="roster-portrait"><svg viewBox="0 0 120 132" aria-hidden="true"><use href="#portrait-ronin"/></svg></span>
+                <span class="roster-info">
+                  <span class="diff-tier">TIER 01 // EASY</span>
+                  <strong class="diff-name">NEO RONIN</strong>
+                  <span class="diff-role">Elite Futuristic Swordsman</span>
+                  <span class="diff-sub">Measured telegraphs, fundamental guard</span>
+                </span>
+              </button>
+              <button type="button" class="diff-card is-selected" data-difficulty="medium" role="radio" aria-checked="true">
+                <span class="roster-portrait"><svg viewBox="0 0 120 132" aria-hidden="true"><use href="#portrait-mercenary"/></svg></span>
+                <span class="roster-info">
+                  <span class="diff-tier">TIER 02 // MEDIUM</span>
+                  <strong class="diff-name">PHANTOM MERCENARY</strong>
+                  <span class="diff-role">Tactical Combat Specialist</span>
+                  <span class="diff-sub">2-hit combos &amp; counter-strikes</span>
+                </span>
+              </button>
+              <button type="button" class="diff-card" data-difficulty="hard" role="radio" aria-checked="false">
+                <span class="roster-portrait"><svg viewBox="0 0 120 132" aria-hidden="true"><use href="#portrait-shadow"/></svg></span>
+                <span class="roster-info">
+                  <span class="diff-tier">TIER 03 // HARD</span>
+                  <strong class="diff-name">SHADOW ELITE</strong>
+                  <span class="diff-role">Martial Arts Master</span>
+                  <span class="diff-sub">Rapid dodges &amp; recovery punishes</span>
+                </span>
+              </button>
+              <button type="button" class="diff-card diff-nightmare" data-difficulty="nightmare" role="radio" aria-checked="false">
+                <span class="roster-portrait"><svg viewBox="0 0 120 132" aria-hidden="true"><use href="#portrait-titan"/></svg></span>
+                <span class="roster-info">
+                  <span class="diff-tier">TIER 04 // NIGHTMARE</span>
+                  <strong class="diff-name">OMEGA TITAN</strong>
+                  <span class="diff-role">Heavy Combat Fighter</span>
+                  <span class="diff-sub">Adaptive AI &amp; devastating pressure</span>
+                </span>
+              </button>
+            </div>
+
+            <div class="menu-cta-group">
+              <button type="button" id="btn-start-fight" class="btn btn-primary btn-lg">
+                <span class="btn-glow"></span>
+                ENTER COMBAT CALIBRATION
+              </button>
+              <div class="menu-secondary-actions">
+                <button type="button" id="btn-open-stats" class="btn btn-outline">STATISTICS</button>
+                <button type="button" id="btn-open-settings" class="btn btn-outline">SETTINGS</button>
+              </div>
+            </div>
+
+            <!-- Quick Telemetry Strip -->
+            <div class="quick-stats-strip" aria-label="Quick Profile Summary">
+              <div class="quick-stat">
+                <span class="qs-label">BEST SCORE</span>
+                <strong id="menu-best-score" class="qs-value">0</strong>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label">WINS / LOSSES</span>
+                <strong id="menu-win-loss" class="qs-value">0 / 0</strong>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label">BEST COMBO</span>
+                <strong id="menu-best-combo" class="qs-value">0x</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Body Move List & System Readiness -->
+          <aside class="glass-panel moves-panel" aria-label="Body Controls Guide">
+            <h2 class="panel-heading">BODY MOVE COMMANDS</h2>
+            <ul class="move-list">
+              <li class="move-item"><span class="move-gesture">RIGHT / LEFT PUNCH</span><span class="move-action accent-cyan">LIGHT / HEAVY STRIKE</span></li>
+              <li class="move-item"><span class="move-gesture">FAST UPWARD PUNCH</span><span class="move-action accent-cyan">UPPERCUT</span></li>
+              <li class="move-item"><span class="move-gesture">BOTH HANDS UP</span><span class="move-action accent-blue">CYBER BLOCK</span></li>
+              <li class="move-item"><span class="move-gesture">BLOCK → PUNCH (&lt;1s)</span><span class="move-action accent-cyan">COUNTER ATTACK</span></li>
+              <li class="move-item"><span class="move-gesture">LEAN LEFT / RIGHT</span><span class="move-action accent-purple">EVASIVE DODGE</span></li>
+              <li class="move-item"><span class="move-gesture">JUMP / JUMP + KICK</span><span class="move-action accent-blue">DODGE / FLYING KICK</span></li>
+              <li class="move-item"><span class="move-gesture">L PUNCH → R PUNCH → JUMP</span><span class="move-action accent-purple">SPECIAL COMBO</span></li>
+              <li class="move-item"><span class="move-gesture">SQUAT / JUMP + PUNCH</span><span class="move-action accent-purple">CHARGE / OVERDRIVE</span></li>
+              <li class="move-item move-special"><span class="move-gesture">CHEST HOLD (2s) → PUSH</span><span class="move-action accent-red">SHADOW CANNON ULT</span></li>
+            </ul>
+
+            <div class="camera-tips-box">
+              <h3>SETUP FOR BEST TRACKING</h3>
+              <p>Stand 1.8m–2.5m back so your full body (head to ankles) fits inside the frame. Face even lighting and avoid strong backlighting.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CALIBRATION SCREEN -->
+    <section id="screen-calibration" class="screen" aria-labelledby="calib-title" hidden>
+      <div class="calib-layout">
+        <header class="screen-topbar">
+          <button type="button" id="btn-calib-back" class="btn btn-ghost">← BACK TO MENU</button>
+          <div class="topbar-center">
+            <h2 id="calib-title" class="screen-heading">FULL-BODY SENSOR CALIBRATION</h2>
+            <p class="screen-subheading">MediaPipe Pose + TensorFlow.js Neural Alignment</p>
+          </div>
+          <div id="calib-engine-badge" class="status-pill status-loading">INITIALIZING AI...</div>
+        </header>
+
+        <div class="calib-main">
+          <!-- Live Camera + Pose Overlay -->
+          <div class="calib-viewport glass-panel">
+            <video id="webcam-video" class="hidden-video" playsinline muted autoplay></video>
+            <canvas id="calib-canvas" class="calib-canvas" width="640" height="480" aria-label="Webcam pose calibration feed"></canvas>
+
+            <!-- Calibration Lock Ring Overlay -->
+            <div class="calib-ring-overlay" aria-live="polite">
+              <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-bg" cx="60" cy="60" r="52" />
+                <circle id="calib-progress-circle" class="ring-fill" cx="60" cy="60" r="52" />
+              </svg>
+              <div class="ring-text">
+                <span id="calib-progress-pct">0%</span>
+                <small id="calib-ring-label">SCANNING</small>
+              </div>
+            </div>
+
+            <!-- Error / Permission Fallback Overlay inside Calibration -->
+            <div id="calib-error-overlay" class="calib-error-overlay" hidden>
+              <div class="error-card">
+                <span class="error-code" id="calib-error-code">SENSOR ALERT</span>
+                <h3 id="calib-error-title">Camera Access Required</h3>
+                <p id="calib-error-msg">Please allow webcam access to detect your body movements.</p>
+                <div class="error-actions">
+                  <button type="button" id="btn-calib-retry" class="btn btn-primary">RETRY CAMERA</button>
+                  <button type="button" id="btn-calib-settings" class="btn btn-outline">CAMERA SETTINGS</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Calibration Checklist & Diagnostics -->
+          <aside class="calib-sidebar glass-panel">
+            <h3 class="panel-heading">PRE-COMBAT CHECKS</h3>
+            <ul class="check-list">
+              <li id="chk-camera" class="check-item pending">
+                <span class="chk-icon" aria-hidden="true">○</span>
+                <div>
+                  <strong>Webcam Feed</strong>
+                  <small id="chk-camera-detail">Requesting camera stream...</small>
+                </div>
+              </li>
+              <li id="chk-lighting" class="check-item pending">
+                <span class="chk-icon" aria-hidden="true">○</span>
+                <div>
+                  <strong>Scene Lighting</strong>
+                  <small id="chk-lighting-detail">Evaluating brightness...</small>
+                </div>
+              </li>
+              <li id="chk-fullbody" class="check-item pending">
+                <span class="chk-icon" aria-hidden="true">○</span>
+                <div>
+                  <strong>Full Body Visible</strong>
+                  <small id="chk-fullbody-detail">Step back until head &amp; ankles are visible</small>
+                </div>
+              </li>
+              <li id="chk-confidence" class="check-item pending">
+                <span class="chk-icon" aria-hidden="true">○</span>
+                <div>
+                  <strong>Tracking Confidence</strong>
+                  <small id="chk-confidence-detail">Waiting for stable pose lock...</small>
+                </div>
+              </li>
+            </ul>
+
+            <div class="telemetry-mini">
+              <div class="tele-row"><span>Pose Confidence</span><strong id="calib-conf-val">0%</strong></div>
+              <div class="tele-row"><span>Luminance</span><strong id="calib-luma-val">--</strong></div>
+              <div class="tele-row"><span>TF.js Backend</span><strong id="calib-tf-backend">loading...</strong></div>
+              <div class="tele-row"><span>Resolution</span><strong id="calib-res-val">--</strong></div>
+            </div>
+
+            <div class="calib-camera-select-wrap">
+              <label for="calib-camera-select" class="input-label">CAMERA DEVICE</label>
+              <select id="calib-camera-select" class="cyber-select"></select>
+            </div>
+
+            <p class="calib-hint" id="calib-live-hint">
+              Stand tall in neutral fighting stance with hands relaxed. Match will begin automatically at 100% lock.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GAMEPLAY SCREEN -->
+    <section id="screen-gameplay" class="screen screen-gameplay" aria-label="Combat Arena" hidden>
+      <!-- Fullscreen Responsive Combat Canvas -->
+      <canvas id="arena-canvas" class="arena-canvas" aria-label="Shadow Fighter Combat Arena"></canvas>
+
+      <!-- Top Combat HUD -->
+      <header class="combat-hud">
+        <!-- Player Fighter HUD -->
+        <div class="fighter-hud fighter-player">
+          <div class="hud-fighter-row">
+            <div class="hud-portrait" aria-hidden="true">
+              <svg viewBox="0 0 120 132"><use href="#portrait-ronin"/></svg>
+            </div>
+            <div class="fighter-hud">
+              <div class="fighter-meta">
+                <span class="fighter-name">NEO RONIN (YOU)</span>
+                <span id="hud-player-state" class="fighter-state-badge">READY</span>
+              </div>
+              <div class="bar-track hp-track" aria-label="Player Health">
+                <div id="hud-player-hp-trail" class="bar-trail"></div>
+                <div id="hud-player-hp" class="bar-fill hp-player" style="width: 100%;"></div>
+                <span id="hud-player-hp-text" class="bar-value">100 / 100</span>
+              </div>
+              <div class="bar-track energy-track" aria-label="Player Special Energy">
+                <div id="hud-player-energy" class="bar-fill energy-player" style="width: 0%;"></div>
+                <span id="hud-player-energy-text" class="bar-value-sm">ENERGY 0%</span>
+              </div>
+              <div id="hud-cannon-track" class="bar-track cannon-track" aria-label="Shadow Cannon Ultimate">
+                <div id="hud-cannon-fill" class="bar-fill cannon-fill" style="width: 0%;"></div>
+                <span id="hud-cannon-text" class="bar-value-sm">SHADOW CANNON: HOLD HANDS AT CHEST (2s)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Round / Score / Timer / Pause -->
+        <div class="hud-center">
+          <div class="round-timer-box">
+            <span id="hud-difficulty-tag" class="diff-badge">MEDIUM</span>
+            <strong id="hud-timer" class="match-timer">99</strong>
+            <span id="hud-score" class="hud-score">SCORE 0</span>
+          </div>
+          <button type="button" id="btn-pause-game" class="btn-icon-pause" aria-label="Pause Game (Escape)">
+            ❚❚ PAUSE
+          </button>
+        </div>
+
+        <!-- AI Opponent HUD -->
+        <div class="fighter-hud fighter-ai">
+          <div class="hud-fighter-row">
+            <div class="hud-portrait" aria-hidden="true">
+              <svg viewBox="0 0 120 132"><use id="hud-ai-portrait-use" href="#portrait-mercenary"/></svg>
+            </div>
+            <div class="fighter-hud">
+              <div class="fighter-meta">
+                <span id="hud-ai-state" class="fighter-state-badge ai-badge">IDLE</span>
+                <span id="hud-ai-name" class="fighter-name">PHANTOM MERCENARY</span>
+              </div>
+              <div class="bar-track hp-track" aria-label="Opponent Health">
+                <div id="hud-ai-hp-trail" class="bar-trail"></div>
+                <div id="hud-ai-hp" class="bar-fill hp-ai" style="width: 100%;"></div>
+                <span id="hud-ai-hp-text" class="bar-value">100 / 100</span>
+              </div>
+              <div class="bar-track energy-track" aria-label="Opponent Special Energy">
+                <div id="hud-ai-energy" class="bar-fill energy-ai" style="width: 0%;"></div>
+                <span id="hud-ai-energy-text" class="bar-value-sm">AI CHARGE 0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Live Combo & Special Prompts -->
+      <div id="hud-combo-box" class="combo-banner" hidden>
+        <strong id="hud-combo-count">3x</strong>
+        <span>NEURAL COMBO</span>
+      </div>
+
+      <div id="hud-special-prompt" class="special-ready-banner" hidden>
+        ⚡ SPECIAL READY — <strong>JUMP + PUNCH!</strong>
+      </div>
+
+      <div id="hud-tech-prompt" class="tech-prompt-banner" hidden>
+        <strong id="hud-tech-text">COUNTER READY!</strong>
+      </div>
+
+      <!-- Center Countdown / KO Banner -->
+      <div id="hud-center-banner" class="center-announcement" hidden>
+        <span id="hud-banner-sub" class="banner-sub">NEURAL LINK SYNCED</span>
+        <strong id="hud-banner-main" class="banner-main">FIGHT!</strong>
+      </div>
+
+      <!-- Tracking Warning Banner inside Gameplay -->
+      <div id="hud-tracking-alert" class="tracking-alert-banner" hidden role="alert">
+        <span class="alert-dot"></span>
+        <span id="hud-tracking-alert-text">Tracking confidence low — step into frame &amp; check lighting</span>
+      </div>
+
+      <!-- Picture-in-Picture Pose Sensor Monitor -->
+      <aside class="pip-monitor" aria-label="Live Body Tracking Monitor">
+        <canvas id="pip-canvas" width="200" height="150"></canvas>
+        <div class="pip-footer">
+          <span id="pip-gesture" class="pip-gesture-tag">NEUTRAL</span>
+          <span id="pip-fps" class="pip-fps-tag">60 FPS</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 4. PAUSE OVERLAY -->
+    <div id="modal-pause" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="modal-card glass-panel">
+        <h2 id="pause-title" class="neon-subtitle">COMBAT PAUSED</h2>
+        <p class="modal-desc">Catch your breath. Your neural link remains calibrated.</p>
+        <div class="modal-actions">
+          <button type="button" id="btn-resume-game" class="btn btn-primary">RESUME FIGHT</button>
+          <button type="button" id="btn-recalibrate" class="btn btn-outline">RECALIBRATE SENSOR</button>
+          <button type="button" id="btn-pause-settings" class="btn btn-outline">SETTINGS</button>
+          <button type="button" id="btn-quit-match" class="btn btn-danger">QUIT TO MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. RESULT SCREEN -->
+    <section id="screen-result" class="screen" aria-labelledby="result-outcome" hidden>
+      <div class="result-layout glass-panel">
+        <div class="result-header">
+          <span id="result-badge" class="badge-pill">MATCH COMPLETE</span>
+          <h2 id="result-outcome" class="neon-title">VICTORY</h2>
+          <p id="result-subtitle" class="tagline">You defeated Cyber Ronin!</p>
+          <div id="result-highscore-tag" class="highscore-chip" hidden>★ NEW PERSONAL BEST SCORE ★</div>
+        </div>
+
+        <div class="result-stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <strong id="res-score" class="stat-val accent-cyan">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">MAX COMBO</span>
+            <strong id="res-combo" class="stat-val accent-purple">0x</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">STRIKE ACCURACY</span>
+            <strong id="res-accuracy" class="stat-val accent-blue">0%</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">AVG REACTION</span>
+            <strong id="res-reaction" class="stat-val accent-cyan">-- ms</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">DAMAGE DEALT</span>
+            <strong id="res-damage" class="stat-val">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TIME REMAINING</span>
+            <strong id="res-time" class="stat-val">0s</strong>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" id="btn-rematch" class="btn btn-primary btn-lg">REMATCH</button>
+          <button type="button" id="btn-result-stats" class="btn btn-outline">VIEW ANALYTICS</button>
+          <button type="button" id="btn-result-menu" class="btn btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. STATISTICS SCREEN -->
+    <section id="screen-stats" class="screen" aria-labelledby="stats-title" hidden>
+      <div class="subscreen-layout">
+        <header class="screen-topbar">
+          <button type="button" id="btn-stats-back" class="btn btn-ghost">← BACK</button>
+          <div class="topbar-center">
+            <h2 id="stats-title" class="screen-heading">COMBAT ANALYTICS &amp; TELEMETRY</h2>
+            <p class="screen-subheading">Lifetime &amp; Current Session Performance</p>
+          </div>
+          <button type="button" id="btn-reset-stats" class="btn btn-danger btn-sm">RESET STATS</button>
+        </header>
+
+        <div class="stats-kpi-grid">
+          <div class="glass-panel kpi-card">
+            <span class="stat-label">WINS / LOSSES</span>
+            <strong id="stat-wl" class="kpi-val">0 / 0</strong>
+            <small id="stat-winrate" class="kpi-sub">0% Win Rate</small>
+          </div>
+          <div class="glass-panel kpi-card">
+            <span class="stat-label">BEST SCORE</span>
+            <strong id="stat-best-score" class="kpi-val accent-cyan">0</strong>
+            <small id="stat-total-matches" class="kpi-sub">0 Matches Total</small>
+          </div>
+          <div class="glass-panel kpi-card">
+            <span class="stat-label">MAX COMBO</span>
+            <strong id="stat-best-combo" class="kpi-val accent-purple">0x</strong>
+            <small id="stat-total-combos" class="kpi-sub">0 Combos Landed</small>
+          </div>
+          <div class="glass-panel kpi-card">
+            <span class="stat-label">AVG ACCURACY</span>
+            <strong id="stat-avg-accuracy" class="kpi-val accent-blue">0%</strong>
+            <small id="stat-best-reaction" class="kpi-sub">Best Reaction: -- ms</small>
+          </div>
+        </div>
+
+        <!-- Session Banner -->
+        <div class="glass-panel session-strip">
+          <span class="session-badge">CURRENT SESSION</span>
+          <div class="session-metrics">
+            <span>Matches: <strong id="sess-matches">0</strong></span>
+            <span>Wins: <strong id="sess-wins">0</strong></span>
+            <span>Best Combo: <strong id="sess-combo">0x</strong></span>
+            <span>Avg Reaction: <strong id="sess-reaction">-- ms</strong></span>
+          </div>
+        </div>
+
+        <!-- Chart.js Analytics Panels -->
+        <div class="charts-grid">
+          <div class="glass-panel chart-card">
+            <h3 class="panel-heading">MATCH PERFORMANCE TREND</h3>
+            <div class="chart-wrap">
+              <canvas id="chart-performance" aria-label="Match accuracy and reaction time chart"></canvas>
+            </div>
+          </div>
+          <div class="glass-panel chart-card">
+            <h3 class="panel-heading">ACTION DISTRIBUTION</h3>
+            <div class="chart-wrap">
+              <canvas id="chart-actions" aria-label="Combat action distribution chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen" aria-labelledby="settings-title" hidden>
+      <div class="subscreen-layout">
+        <header class="screen-topbar">
+          <button type="button" id="btn-settings-back" class="btn btn-ghost">← BACK</button>
+          <div class="topbar-center">
+            <h2 id="settings-title" class="screen-heading">SYSTEM &amp; PERFORMANCE SETTINGS</h2>
+            <p class="screen-subheading">Tuned for 4GB RAM Laptops, Integrated GPUs &amp; Budget Webcams</p>
+          </div>
+          <button type="button" id="btn-settings-reset" class="btn btn-outline btn-sm">DEFAULTS</button>
+        </header>
+
+        <div class="settings-grid">
+          <!-- Graphics & Performance -->
+          <div class="glass-panel settings-card">
+            <h3 class="panel-heading">GRAPHICS &amp; ENGINE</h3>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-graphics" class="setting-label">Graphics Preset</label>
+                <small class="setting-desc">Controls glow shaders, resolution scaling, and arena detail.</small>
+              </div>
+              <select id="set-graphics" class="cyber-select">
+                <option value="low">Low (Integrated GPU / 4GB RAM)</option>
+                <option value="medium">Medium (Balanced)</option>
+                <option value="high">High (Full Neon Bloom)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-fps" class="setting-label">FPS Limit</label>
+                <small class="setting-desc">Cap frame rate to lower CPU heat &amp; battery usage.</small>
+              </div>
+              <select id="set-fps" class="cyber-select">
+                <option value="30">30 FPS (Eco / Low-End)</option>
+                <option value="60">60 FPS (Standard)</option>
+                <option value="0">Unlimited (Native Display)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-effects" class="setting-label">Visual Effects</label>
+                <small class="setting-desc">Screen shake, hit-flash, and shockwave rings.</small>
+              </div>
+              <select id="set-effects" class="cyber-select">
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-particles" class="setting-label">Particles</label>
+                <small class="setting-desc">Impact sparks &amp; energy aura density.</small>
+              </div>
+              <select id="set-particles" class="cyber-select">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Camera & Tracking -->
+          <div class="glass-panel settings-card">
+            <h3 class="panel-heading">CAMERA &amp; TRACKING</h3>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-camera-quality" class="setting-label">Camera Quality</label>
+                <small class="setting-desc">Lower resolution significantly improves AI tracking speed.</small>
+              </div>
+              <select id="set-camera-quality" class="cyber-select">
+                <option value="360p">360p (Fastest / Low-End)</option>
+                <option value="480p">480p (Recommended)</option>
+                <option value="720p">720p (HD)</option>
+                <option value="1080p">1080p (Full HD)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-pose-smoothing" class="setting-label">Pose Smoothing</label>
+                <small class="setting-desc">Reduces jitter on low-cost webcams.</small>
+              </div>
+              <select id="set-pose-smoothing" class="cyber-select">
+                <option value="low">Low (Snappier)</option>
+                <option value="medium">Medium (Balanced)</option>
+                <option value="high">High (Anti-Jitter)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-mirror-cam" class="setting-label">Mirror Camera Feed</label>
+                <small class="setting-desc">Mirrors webcam horizontally like a mirror.</small>
+              </div>
+              <select id="set-mirror-cam" class="cyber-select">
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-show-pip" class="setting-label">Show Sensor PiP in Arena</label>
+                <small class="setting-desc">Displays mini pose skeleton feed during fights.</small>
+              </div>
+              <select id="set-show-pip" class="cyber-select">
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Audio & Accessibility -->
+          <div class="glass-panel settings-card">
+            <h3 class="panel-heading">AUDIO &amp; ACCESSIBILITY</h3>
+
+            <div class="setting-row setting-range">
+              <div class="range-header">
+                <label for="set-sfx-vol" class="setting-label">Audio (SFX) Volume</label>
+                <span id="val-sfx-vol" class="range-val">80%</span>
+              </div>
+              <input id="set-sfx-vol" type="range" min="0" max="100" step="5" value="80" class="cyber-range" />
+            </div>
+
+            <div class="setting-row setting-range">
+              <div class="range-header">
+                <label for="set-music-vol" class="setting-label">Music Volume</label>
+                <span id="val-music-vol" class="range-val">50%</span>
+              </div>
+              <input id="set-music-vol" type="range" min="0" max="100" step="5" value="50" class="cyber-range" />
+            </div>
+
+            <div class="setting-row setting-range">
+              <div class="range-header">
+                <label for="set-ui-scale" class="setting-label">UI Scale</label>
+                <span id="val-ui-scale" class="range-val">100%</span>
+              </div>
+              <input id="set-ui-scale" type="range" min="85" max="130" step="5" value="100" class="cyber-range" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-high-contrast" class="setting-label">High Contrast Mode</label>
+                <small class="setting-desc">Maximizes text and border contrast for visibility.</small>
+              </div>
+              <select id="set-high-contrast" class="cyber-select">
+                <option value="off">Off</option>
+                <option value="on">On</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label for="set-large-text" class="setting-label">Large Text</label>
+                <small class="setting-desc">Increases base typography across all menus and HUD.</small>
+              </div>
+              <select id="set-large-text" class="cyber-select">
+                <option value="off">Off</option>
+                <option value="on">On</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Detect direct file:// execution where browsers block type="module" -->
+  <script>
+    if (window.location.protocol === 'file:') {
+      var banner = document.getElementById('file-protocol-banner');
+      if (banner) banner.hidden = false;
+    }
+  </script>
+
+  <!-- Main Entry Module -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
